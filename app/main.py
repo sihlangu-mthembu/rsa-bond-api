@@ -105,7 +105,10 @@ def read_yield(code: str, settle: date, price: float = Query(..., gt=0, descript
 def create_quote(quote: QuoteIn):
     bond = _bond_or_404(quote.code)
     if quote.settle >= bond.maturity:
-        raise HTTPException(status_code=422, detail=f"Settlement date {quote.settle} is on or after maturity {bond.maturity}")
+        raise HTTPException(
+            status_code=422,
+            detail=f"Settlement date {quote.settle} is on or after maturity {bond.maturity}",
+        )
     price = clean_price(bond, quote.settle, quote.ytm_percent / 100)
     return db.insert_quote(bond.code, quote.settle.isoformat(), quote.ytm_percent, round(price, 6), quote.source)
 
