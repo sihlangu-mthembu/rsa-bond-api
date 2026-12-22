@@ -77,6 +77,8 @@ def read_schedule(code: str, settle: date = Query(..., description="Settlement d
 @app.get("/bonds/{code}/price", response_model=PriceOut)
 def read_price(code: str, settle: date, ytm: float = Query(..., gt=-50, lt=100, description="Yield in percent")):
     bond = _bond_or_404(code)
+    if settle >= bond.maturity:
+        raise HTTPException(status_code=422, detail=f"Settlement date {settle} is on or after maturity {bond.maturity}")
     y = ytm / 100
     return PriceOut(
         code=bond.code, settle=settle, ytm_percent=ytm,
@@ -90,6 +92,8 @@ def read_price(code: str, settle: date, ytm: float = Query(..., gt=-50, lt=100, 
 @app.get("/bonds/{code}/yield", response_model=YieldOut)
 def read_yield(code: str, settle: date, price: float = Query(..., gt=0, description="Clean price per R100")):
     bond = _bond_or_404(code)
+    if settle >= bond.maturity:
+        raise HTTPException(status_code=422, detail=f"Settlement date {settle} is on or after maturity {bond.maturity}")
     try:
         y = yield_from_price(bond, settle, price)
     except ValueError as e:
@@ -100,6 +104,8 @@ def read_yield(code: str, settle: date, price: float = Query(..., gt=0, descript
 @app.post("/quotes", response_model=QuoteOut, status_code=201)
 def create_quote(quote: QuoteIn):
     bond = _bond_or_404(quote.code)
+    if quote.settle >= bond.maturity:
+        raise HTTPException(status_code=422, detail=f"Settlement date {quote.settle} is on or after maturity {bond.maturity}")
     price = clean_price(bond, quote.settle, quote.ytm_percent / 100)
     return db.insert_quote(bond.code, quote.settle.isoformat(), quote.ytm_percent, round(price, 6), quote.source)
 
