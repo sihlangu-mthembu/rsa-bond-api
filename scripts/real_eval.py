@@ -154,11 +154,14 @@ def main() -> None:
 
         import sqlite3
 
-        with sqlite3.connect(os.environ["BOND_API_DB"]) as raw_con:
+        raw_con = sqlite3.connect(os.environ["BOND_API_DB"])
+        try:
             plan = raw_con.execute(
                 "EXPLAIN QUERY PLAN SELECT * FROM quotes WHERE code = ? ORDER BY id DESC LIMIT 50 OFFSET 0",
                 (sample[0][0],),
             ).fetchall()
+        finally:
+            raw_con.close()
         uses_idx = any("idx_quotes_code_id" in str(p) for p in plan)
 
         n_db = 200
